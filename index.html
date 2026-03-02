@@ -1,0 +1,823 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>The Certainty Bound — Interactive Instruments</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;0,600;1,300;1,400;1,500&family=EB+Garamond:ital,wght@0,400;0,500;1,400&family=IBM+Plex+Mono:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+:root {
+  --paper:   #faf7f0;
+  --paper2:  #f3efe4;
+  --paper3:  #e8e2d4;
+  --ink:     #1c1c2e;
+  --ink2:    #3d3d54;
+  --ink3:    #6b6b85;
+  --ink4:    #a8a8bc;
+  --rule:    #d8d2c2;
+  --teal:    #156d6d;
+  --teal-l:  #1e9090;
+  --teal-bg: #e8f4f4;
+  --amber:   #b5621a;
+  --amber-l: #d4822a;
+  --amber-bg:#fdf2e4;
+  --red:     #8b2530;
+  --red-l:   #b03040;
+  --red-bg:  #faeaec;
+  --green:   #1e5c3a;
+  --green-l: #2d7a50;
+  --green-bg:#e6f4ec;
+  --shadow:  rgba(28,28,46,0.07);
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{background:var(--paper);color:var(--ink);font-family:'EB Garamond',Georgia,serif;font-size:18px;line-height:1.65}
+body::before{content:'';position:fixed;inset:0;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='60' height='60'%3E%3Ccircle cx='30' cy='30' r='0.6' fill='%231c1c2e' opacity='0.05'/%3E%3C/svg%3E");pointer-events:none;z-index:0}
+.page{position:relative;z-index:1;max-width:900px;margin:0 auto;padding:0 28px 100px}
+
+/* MASTHEAD */
+.masthead{padding:64px 0 48px;border-bottom:2px solid var(--ink);margin-bottom:0;display:grid;grid-template-columns:1fr auto;align-items:end;gap:24px}
+.masthead-kicker{font-family:'IBM Plex Mono',monospace;font-size:10.5px;letter-spacing:.22em;text-transform:uppercase;color:var(--teal);margin-bottom:14px}
+.masthead h1{font-family:'Cormorant Garamond',serif;font-size:clamp(2.4rem,6vw,4rem);font-weight:300;line-height:1.08;letter-spacing:-.01em}
+.masthead h1 em{font-style:italic;color:var(--teal)}
+.masthead-byline{margin-top:14px;font-size:16px;color:var(--ink3);font-style:italic}
+.masthead-psi{font-family:'Cormorant Garamond',serif;font-size:7rem;font-weight:300;color:var(--rule);line-height:1;letter-spacing:-.05em;user-select:none}
+
+/* NAV */
+.inst-nav{display:grid;grid-template-columns:repeat(3,1fr);border-bottom:1px solid var(--rule);margin-bottom:52px}
+.nav-btn{padding:20px 8px 16px;background:none;border:none;cursor:pointer;text-align:left;border-bottom:3px solid transparent;transition:all .2s;font-family:inherit}
+.nav-btn:hover{background:var(--paper2)}
+.nav-btn.active{border-bottom-color:var(--teal)}
+.nav-num{font-family:'IBM Plex Mono',monospace;font-size:10px;letter-spacing:.15em;color:var(--ink4);text-transform:uppercase;display:block;margin-bottom:4px}
+.nav-btn.active .nav-num{color:var(--teal)}
+.nav-lbl{font-family:'Cormorant Garamond',serif;font-size:1.1rem;font-weight:500;color:var(--ink2);display:block}
+.nav-btn.active .nav-lbl{color:var(--ink)}
+
+/* PANELS */
+.panel{display:none;animation:appear .35s ease both}
+.panel.active{display:block}
+@keyframes appear{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+
+/* INST HEADER */
+.inst-title{font-family:'Cormorant Garamond',serif;font-size:2rem;font-weight:400;margin-bottom:6px}
+.inst-desc{color:var(--ink3);font-style:italic;font-size:17px;max-width:580px;margin-bottom:32px}
+
+/* FORMULA STRIP */
+.formula{background:var(--paper2);border-top:1px solid var(--rule);border-bottom:1px solid var(--rule);padding:13px 20px;margin-bottom:32px;font-family:'IBM Plex Mono',monospace;font-size:12px;color:var(--ink3);line-height:2;display:flex;flex-wrap:wrap;gap:0 28px}
+.formula .eq{color:var(--teal);font-weight:500}
+
+/* CONTROLS */
+.ctrl-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:20px 28px;margin-bottom:36px}
+.ctrl{display:flex;flex-direction:column;gap:10px}
+.ctrl-lbl{font-family:'IBM Plex Mono',monospace;font-size:10px;letter-spacing:.15em;text-transform:uppercase;color:var(--ink3);display:flex;justify-content:space-between;align-items:baseline}
+.ctrl-lbl .sym{font-family:'Cormorant Garamond',serif;font-size:1.1rem;font-weight:500;font-style:italic;letter-spacing:0;text-transform:none;color:var(--teal)}
+.ctrl-val{font-family:'IBM Plex Mono',monospace;font-size:14px;font-weight:500;color:var(--ink);text-align:right}
+input[type=range]{-webkit-appearance:none;width:100%;height:2px;background:var(--rule);outline:none;cursor:pointer;border-radius:1px}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:16px;height:16px;border-radius:50%;background:var(--paper);border:2px solid var(--teal);cursor:pointer;transition:transform .15s;box-shadow:0 1px 4px var(--shadow)}
+input[type=range]::-webkit-slider-thumb:hover{transform:scale(1.25)}
+
+/* DISPLAY ZONE */
+.display-zone{display:grid;grid-template-columns:240px 1fr;gap:36px;margin-bottom:28px;align-items:start}
+@media(max-width:620px){.display-zone{grid-template-columns:1fr}}
+
+/* GAUGE */
+.gauge-wrap{display:flex;flex-direction:column;align-items:center;gap:14px}
+.gauge-svg-wrap{position:relative;width:210px;height:210px}
+#gaugeSvg{width:100%;height:100%}
+.gauge-center{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);text-align:center;pointer-events:none;margin-top:10px}
+.gauge-ppv{font-family:'Cormorant Garamond',serif;font-size:2.7rem;font-weight:500;line-height:1;transition:color .5s}
+.gauge-lbl{font-family:'IBM Plex Mono',monospace;font-size:9.5px;letter-spacing:.12em;text-transform:uppercase;color:var(--ink4);margin-top:4px}
+
+/* REGIME BADGE */
+.regime{display:inline-flex;align-items:center;gap:8px;padding:6px 14px;border-radius:2px;font-family:'IBM Plex Mono',monospace;font-size:11px;letter-spacing:.07em;text-transform:uppercase;transition:all .4s;white-space:nowrap}
+.regime-dot{width:7px;height:7px;border-radius:50%;flex-shrink:0}
+.r-feasible{background:var(--green-bg);color:var(--green);border:1px solid #a8d4ba}
+.r-infeas{background:var(--amber-bg);color:var(--amber);border:1px solid #e8c08a}
+.r-majority{background:var(--red-bg);color:var(--red);border:1px solid #d8a0a8}
+.r-feasible .regime-dot{background:var(--green)}
+.r-infeas .regime-dot{background:var(--amber)}
+.r-majority .regime-dot{background:var(--red)}
+
+/* STATS PANEL */
+.stats{border:1px solid var(--rule)}
+.stat-row{display:flex;align-items:baseline;justify-content:space-between;padding:13px 16px;border-bottom:1px solid var(--rule);gap:12px;transition:background .2s}
+.stat-row:last-child{border-bottom:none}
+.stat-row:hover{background:var(--paper2)}
+.stat-key{font-family:'IBM Plex Mono',monospace;font-size:10.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--ink3);flex-shrink:0}
+.stat-key .sym{font-family:'Cormorant Garamond',serif;font-size:1rem;font-style:italic;letter-spacing:0;text-transform:none;color:var(--ink2)}
+.stat-val{font-family:'IBM Plex Mono',monospace;font-size:14.5px;font-weight:500;text-align:right;transition:color .4s}
+
+/* INTERPRETATION */
+.interp{border-left:3px solid var(--rule);padding:15px 20px;font-style:italic;color:var(--ink2);font-size:17px;line-height:1.6;transition:border-color .5s;background:var(--paper2)}
+.interp.i-feasible{border-left-color:var(--green)}
+.interp.i-infeas{border-left-color:var(--amber)}
+.interp.i-majority{border-left-color:var(--red)}
+
+/* DIVIDER */
+.divider{border:none;border-top:1px solid var(--rule);margin:32px 0}
+
+/* PIPELINE */
+.pipe-vis{margin:28px 0 20px;overflow-x:auto;padding:4px 0}
+.pipe-nodes{display:flex;align-items:center;min-width:max-content;padding:20px 2px}
+.pnode-wrap{display:flex;flex-direction:column;align-items:center;gap:8px}
+.pnode-ppv{font-family:'IBM Plex Mono',monospace;font-size:11px;color:var(--ink4);min-width:52px;text-align:center;transition:color .4s}
+.pnode{width:46px;height:46px;border-radius:50%;border:2px solid var(--rule);background:var(--paper);display:flex;align-items:center;justify-content:center;font-family:'IBM Plex Mono',monospace;font-size:11px;color:var(--ink4);transition:all .4s;position:relative}
+.pnode.pn-active{border-color:var(--teal);background:var(--teal-bg);color:var(--teal)}
+.pnode.pn-target{border-color:var(--green);background:var(--green-bg);color:var(--green);box-shadow:0 0 0 4px rgba(30,92,58,.12)}
+.pnode-star{position:absolute;top:-8px;right:-3px;font-size:11px;color:var(--green)}
+.pconnector{width:26px;height:2px;background:var(--rule);transition:background .4s}
+.pconnector.pc-active{background:var(--teal-l)}
+.pipe-table{width:100%;border-collapse:collapse;font-size:15px;margin-bottom:0}
+.pipe-table th{font-family:'IBM Plex Mono',monospace;font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:var(--ink3);text-align:left;padding:8px 12px;border-bottom:2px solid var(--ink)}
+.pipe-table td{padding:9px 12px;border-bottom:1px solid var(--rule);font-family:'IBM Plex Mono',monospace;font-size:13px;color:var(--ink2)}
+.pipe-table tr:hover td{background:var(--paper2)}
+.pipe-table .t-target td{background:var(--green-bg);color:var(--green);font-weight:500}
+.pipe-table td.k-col{color:var(--teal);font-weight:500}
+.pipe-table td.ok{color:var(--green);font-weight:500}
+.pipe-table td.na{color:var(--ink4)}
+
+/* LANDSCAPE */
+.ls-controls{display:flex;gap:12px 20px;flex-wrap:wrap;align-items:flex-end;margin-bottom:20px;padding-bottom:20px;border-bottom:1px solid var(--rule)}
+.ls-controls .ctrl{min-width:140px}
+.txt-input{background:var(--paper);border:1px solid var(--rule);border-bottom:2px solid var(--teal);padding:6px 10px;font-family:'EB Garamond',serif;font-size:16px;color:var(--ink);outline:none;width:100%;transition:border-color .2s}
+.txt-input:focus{border-bottom-color:var(--teal-l)}
+.canvas-box{position:relative;background:var(--paper);border:1px solid var(--rule);padding:10px}
+#lsCanvas{display:block;width:100%}
+.ls-legend{display:flex;flex-wrap:wrap;gap:10px 22px;margin-top:14px;font-size:14px;color:var(--ink3);font-style:italic}
+.leg-item{display:flex;align-items:center;gap:6px}
+.leg-dot{width:9px;height:9px;border-radius:50%;flex-shrink:0}
+.leg-diamond{width:9px;height:9px;transform:rotate(45deg);flex-shrink:0;border:2px solid var(--amber)}
+.leg-line{width:18px;height:2px;flex-shrink:0}
+
+/* FOOTER */
+.footer{margin-top:72px;padding-top:24px;border-top:2px solid var(--ink);display:grid;grid-template-columns:1fr auto;gap:16px;color:var(--ink3);font-size:14px;font-style:italic;line-height:1.6}
+.footer strong{font-style:normal;color:var(--ink2)}
+.footer-psi{font-family:'Cormorant Garamond',serif;font-size:2.4rem;font-weight:300;color:var(--rule);line-height:1;align-self:end}
+
+@media(max-width:580px){
+  .masthead{grid-template-columns:1fr}
+  .masthead-psi{display:none}
+  .ctrl-grid{grid-template-columns:1fr 1fr}
+  .nav-lbl{font-size:.88rem}
+  .inst-nav{gap:0}
+}
+</style>
+</head>
+<body>
+<div class="page">
+
+<header class="masthead">
+  <div>
+    <div class="masthead-kicker">Interactive Instruments · Pollanen (2026)</div>
+    <h1>The <em>Certainty</em><br>Bound</h1>
+    <p class="masthead-byline">Structural limits on scientific reliability — three instruments for diagnosis and reform.</p>
+  </div>
+  <div class="masthead-psi" aria-hidden="true">Ψ</div>
+</header>
+
+<nav class="inst-nav">
+  <button class="nav-btn active" onclick="showPanel(0,this)">
+    <span class="nav-num">Instrument I</span>
+    <span class="nav-lbl">Certainty Bound</span>
+  </button>
+  <button class="nav-btn" onclick="showPanel(1,this)">
+    <span class="nav-num">Instrument II</span>
+    <span class="nav-lbl">Replication Pipeline</span>
+  </button>
+  <button class="nav-btn" onclick="showPanel(2,this)">
+    <span class="nav-num">Instrument III</span>
+    <span class="nav-lbl">Reliability Landscape</span>
+  </button>
+</nav>
+
+
+<!-- ══════════════════════════════════════════
+     INSTRUMENT I
+══════════════════════════════════════════ -->
+<section class="panel active" id="panel-0">
+  <div class="inst-title">Certainty Bound Diagnostic</div>
+  <div class="inst-desc">Given prior probability, significance threshold, power, and reliability target, computes the positive predictive value, the infeasibility index Ψ, and the structural regime.</div>
+
+  <div class="formula">
+    <span><span class="eq">PPV = πΛ / (πΛ + 1−π)</span></span>
+    <span><span class="eq">Ψ = Λ_req / Λ</span></span>
+    <span><span class="eq">Λ_req = (τ/1−τ)·(1−π)/π</span></span>
+    <span><span class="eq">Ceiling = π / (π + α(1−π))</span></span>
+  </div>
+
+  <div class="ctrl-grid">
+    <div class="ctrl">
+      <div class="ctrl-lbl">Prior probability <span class="sym">π</span></div>
+      <input type="range" id="c1-pi" min="0.01" max="0.99" step="0.01" value="0.10" oninput="calcI()">
+      <div class="ctrl-val" id="c1-pi-v">0.10</div>
+    </div>
+    <div class="ctrl">
+      <div class="ctrl-lbl">Significance <span class="sym">α</span></div>
+      <input type="range" id="c1-al" min="0.001" max="0.10" step="0.001" value="0.05" oninput="calcI()">
+      <div class="ctrl-val" id="c1-al-v">0.050</div>
+    </div>
+    <div class="ctrl">
+      <div class="ctrl-lbl">Power <span class="sym">1−β</span></div>
+      <input type="range" id="c1-pw" min="0.05" max="0.99" step="0.01" value="0.80" oninput="calcI()">
+      <div class="ctrl-val" id="c1-pw-v">0.80</div>
+    </div>
+    <div class="ctrl">
+      <div class="ctrl-lbl">Target reliability <span class="sym">τ</span></div>
+      <input type="range" id="c1-ta" min="0.51" max="0.99" step="0.01" value="0.95" oninput="calcI()">
+      <div class="ctrl-val" id="c1-ta-v">0.95</div>
+    </div>
+  </div>
+
+  <div class="display-zone">
+    <!-- Gauge -->
+    <div class="gauge-wrap">
+      <div class="gauge-svg-wrap">
+        <svg id="gaugeSvg" viewBox="0 0 210 210" xmlns="http://www.w3.org/2000/svg">
+          <circle cx="105" cy="105" r="84" fill="none" stroke="#e8e2d4" stroke-width="11"
+            stroke-dasharray="449.3 528" stroke-dashoffset="0"
+            transform="rotate(126 105 105)"/>
+          <circle id="g-ceil" cx="105" cy="105" r="84" fill="none" stroke="#1e9090"
+            stroke-width="3" opacity="0.5"
+            stroke-dasharray="0 528" stroke-dashoffset="0"
+            transform="rotate(126 105 105)" stroke-linecap="round"/>
+          <circle id="g-fill" cx="105" cy="105" r="84" fill="none" stroke="#1e9090"
+            stroke-width="11" stroke-dasharray="0 528" stroke-dashoffset="0"
+            transform="rotate(126 105 105)" stroke-linecap="round"
+            style="transition:stroke-dasharray .55s cubic-bezier(.4,0,.2,1),stroke .5s"/>
+          <line id="g-tick" x1="105" y1="17" x2="105" y2="30"
+            stroke="#8b2530" stroke-width="2.5" stroke-linecap="round"
+            transform="rotate(0 105 105)" style="transition:transform .4s"/>
+          <text id="g-tick-lbl" x="105" y="12" text-anchor="middle"
+            font-family="IBM Plex Mono,monospace" font-size="8" fill="#8b2530">τ</text>
+          <circle cx="105" cy="105" r="68" fill="var(--paper)" stroke="#e8e2d4" stroke-width="1"/>
+        </svg>
+        <div class="gauge-center">
+          <div class="gauge-ppv" id="g-ppv-val">—</div>
+          <div class="gauge-lbl">PPV</div>
+        </div>
+      </div>
+      <div class="regime" id="g-regime">
+        <div class="regime-dot"></div>
+        <span id="g-regime-txt">—</span>
+      </div>
+    </div>
+
+    <!-- Stats -->
+    <div class="stats">
+      <div class="stat-row">
+        <span class="stat-key">Infeasibility index <span class="sym">Ψ</span></span>
+        <span class="stat-val" id="s1-psi">—</span>
+      </div>
+      <div class="stat-row">
+        <span class="stat-key">Leverage <span class="sym">Λ</span></span>
+        <span class="stat-val" id="s1-lam">—</span>
+      </div>
+      <div class="stat-row">
+        <span class="stat-key">Required leverage</span>
+        <span class="stat-val" id="s1-lreq">—</span>
+      </div>
+      <div class="stat-row">
+        <span class="stat-key">Ceiling PPV</span>
+        <span class="stat-val" id="s1-ceil" style="color:var(--teal)">—</span>
+      </div>
+      <div class="stat-row">
+        <span class="stat-key">Critical prior <span class="sym">π</span><sub>crit</sub></span>
+        <span class="stat-val" id="s1-pis">—</span>
+      </div>
+      <div class="stat-row">
+        <span class="stat-key">Min. <span class="sym">α</span> for feasibility</span>
+        <span class="stat-val" id="s1-amin">—</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="interp" id="i1-interp">Adjust the parameters above to diagnose the reliability regime.</div>
+</section>
+
+
+<!-- ══════════════════════════════════════════
+     INSTRUMENT II
+══════════════════════════════════════════ -->
+<section class="panel" id="panel-1">
+  <div class="inst-title">Replication Pipeline</div>
+  <div class="inst-desc">The minimum pipeline depth k* required to achieve target reliability τ. Leverage compounds multiplicatively: Λ<sup>k</sup> = ((1−β)/α)<sup>k</sup>.</div>
+
+  <div class="formula">
+    <span><span class="eq">Λ^(k) = Λ^k</span></span>
+    <span><span class="eq">α^(k) = α^k</span></span>
+    <span><span class="eq">PPV(k) = πΛ^k / (πΛ^k + 1−π)</span></span>
+  </div>
+
+  <div class="ctrl-grid">
+    <div class="ctrl">
+      <div class="ctrl-lbl">Prior <span class="sym">π</span></div>
+      <input type="range" id="c2-pi" min="0.01" max="0.99" step="0.01" value="0.10" oninput="calcII()">
+      <div class="ctrl-val" id="c2-pi-v">0.10</div>
+    </div>
+    <div class="ctrl">
+      <div class="ctrl-lbl">Significance <span class="sym">α</span></div>
+      <input type="range" id="c2-al" min="0.001" max="0.10" step="0.001" value="0.05" oninput="calcII()">
+      <div class="ctrl-val" id="c2-al-v">0.050</div>
+    </div>
+    <div class="ctrl">
+      <div class="ctrl-lbl">Power <span class="sym">1−β</span></div>
+      <input type="range" id="c2-pw" min="0.05" max="0.99" step="0.01" value="0.80" oninput="calcII()">
+      <div class="ctrl-val" id="c2-pw-v">0.80</div>
+    </div>
+    <div class="ctrl">
+      <div class="ctrl-lbl">Target <span class="sym">τ</span></div>
+      <input type="range" id="c2-ta" min="0.51" max="0.99" step="0.01" value="0.95" oninput="calcII()">
+      <div class="ctrl-val" id="c2-ta-v">0.95</div>
+    </div>
+  </div>
+
+  <div class="pipe-vis">
+    <div class="pipe-nodes" id="pipe-nodes"></div>
+  </div>
+
+  <div class="stats" style="margin-bottom:28px">
+    <div class="stat-row">
+      <span class="stat-key">Single-study PPV (k = 1)</span>
+      <span class="stat-val" id="s2-p1">—</span>
+    </div>
+    <div class="stat-row">
+      <span class="stat-key">Min. pipeline depth k*</span>
+      <span class="stat-val" id="s2-ks" style="font-size:1.25rem">—</span>
+    </div>
+    <div class="stat-row">
+      <span class="stat-key">Pipeline <span class="sym">α</span> at k*</span>
+      <span class="stat-val" id="s2-ak">—</span>
+    </div>
+    <div class="stat-row">
+      <span class="stat-key">Pipeline leverage at k*</span>
+      <span class="stat-val" id="s2-lk">—</span>
+    </div>
+  </div>
+
+  <table class="pipe-table">
+    <thead>
+      <tr>
+        <th>k</th><th>α^k</th><th>Power^k</th><th>Λ^k</th><th>PPV</th><th>≥ τ?</th>
+      </tr>
+    </thead>
+    <tbody id="p2-body"></tbody>
+  </table>
+
+  <div class="divider"></div>
+  <div class="interp" id="i2-interp">Adjust parameters above.</div>
+</section>
+
+
+<!-- ══════════════════════════════════════════
+     INSTRUMENT III
+══════════════════════════════════════════ -->
+<section class="panel" id="panel-2">
+  <div class="inst-title">Reliability Landscape</div>
+  <div class="inst-desc">The feasibility boundary Ψ = 1 on the (Λ, π) plane. Plot your own field alongside calibrated reference points from the literature.</div>
+
+  <div class="ls-controls">
+    <div class="ctrl" style="min-width:160px">
+      <div class="ctrl-lbl">Field name</div>
+      <input type="text" class="txt-input" id="ls-nm" value="Your Field" oninput="drawLS()">
+    </div>
+    <div class="ctrl">
+      <div class="ctrl-lbl">Prior <span class="sym">π</span></div>
+      <input type="range" id="c3-pi" min="0.001" max="0.99" step="0.001" value="0.15" oninput="drawLS()">
+      <div class="ctrl-val" id="c3-pi-v">0.150</div>
+    </div>
+    <div class="ctrl">
+      <div class="ctrl-lbl">Significance <span class="sym">α</span></div>
+      <input type="range" id="c3-al" min="0.001" max="0.10" step="0.001" value="0.05" oninput="drawLS()">
+      <div class="ctrl-val" id="c3-al-v">0.050</div>
+    </div>
+    <div class="ctrl">
+      <div class="ctrl-lbl">Power <span class="sym">1−β</span></div>
+      <input type="range" id="c3-pw" min="0.05" max="0.99" step="0.01" value="0.80" oninput="drawLS()">
+      <div class="ctrl-val" id="c3-pw-v">0.80</div>
+    </div>
+  </div>
+
+  <div class="canvas-box"><canvas id="lsCanvas" height="460"></canvas></div>
+
+  <div class="ls-legend">
+    <div class="leg-item"><div class="leg-dot" style="background:var(--red)"></div> Majority-false</div>
+    <div class="leg-item"><div class="leg-dot" style="background:var(--amber)"></div> Infeasible</div>
+    <div class="leg-item"><div class="leg-dot" style="background:var(--green)"></div> Feasible</div>
+    <div class="leg-item"><div class="leg-diamond"></div> Your field</div>
+    <div class="leg-item"><div class="leg-line" style="background:var(--teal);height:2px"></div> Feasibility boundary (τ = 0.95)</div>
+    <div class="leg-item"><div class="leg-line" style="border-top:2px dashed #a8a8bc"></div> Majority-false boundary</div>
+  </div>
+
+  <div class="divider"></div>
+  <div class="interp" id="i3-interp">Adjust the sliders to place your field on the landscape.</div>
+</section>
+
+
+<footer class="footer">
+  <div>
+    <strong>Pollanen, M. (2026).</strong> The Certainty Bound: Structural Limits on Scientific Reliability.<br>
+    <em>Submitted to Meta-Psychology.</em> All computations are client-side; no data is transmitted. Source on OSF.
+  </div>
+  <div class="footer-psi" aria-hidden="true">Ψ</div>
+</footer>
+
+</div><!-- /page -->
+
+<script>
+// ══ MATH CORE ══
+const ppvF   = (pi,L)      => (pi*L) / (pi*L + 1-pi);
+const ceilF  = (pi,a)      => pi / (pi + a*(1-pi));
+const lreqF  = (tau,pi)    => (tau/(1-tau)) * ((1-pi)/pi);
+const psiF   = (tau,pi,a,pw)=> lreqF(tau,pi) / (pw/a);
+const picritF= (tau,a,pw)  => (tau*a) / ((1-tau)*pw + tau*a);
+const aminF  = (tau,pi,pw) => { const lr=lreqF(tau,pi); return lr>0?pw/lr:Infinity; };
+
+const pct = n => isFinite(n)?(n*100).toFixed(1)+'%':'—';
+const fmtN= (n,d=2)=>{
+  if(!isFinite(n)||n===null) return '—';
+  if(n>=1e7) return n.toExponential(2);
+  if(n>=10000) return n.toFixed(0);
+  if(n>=100) return n.toFixed(1);
+  return n.toFixed(d);
+};
+const sci = n => !isFinite(n)?'—':n<1e-3?n.toExponential(2):n.toFixed(4);
+
+// ══ TABS ══
+const allP = document.querySelectorAll('.panel');
+function showPanel(i, btn) {
+  allP.forEach((p,j)=>p.classList.toggle('active',j===i));
+  document.querySelectorAll('.nav-btn').forEach((b,j)=>b.classList.toggle('active',j===i));
+  if(i===2) requestAnimationFrame(drawLS);
+}
+
+// ══ GAUGE HELPERS ══
+const CIRC = 2*Math.PI*84;
+const ARC  = CIRC * 0.745;
+
+function setArc(id, frac, color) {
+  const el = document.getElementById(id);
+  const len = Math.min(Math.max(frac,0),1)*ARC;
+  el.setAttribute('stroke-dasharray', `${len.toFixed(2)} ${CIRC}`);
+  if(color) el.setAttribute('stroke', color);
+}
+function setTick(tau) {
+  const deg = 126 + tau*268;
+  document.getElementById('g-tick').setAttribute('transform',`rotate(${deg} 105 105)`);
+  document.getElementById('g-tick-lbl').setAttribute('transform',`rotate(${deg} 105 105)`);
+}
+
+// ══ INSTRUMENT I ══
+function calcI() {
+  const pi  = +document.getElementById('c1-pi').value;
+  const a   = +document.getElementById('c1-al').value;
+  const pw  = +document.getElementById('c1-pw').value;
+  const tau = +document.getElementById('c1-ta').value;
+
+  document.getElementById('c1-pi-v').textContent = pi.toFixed(2);
+  document.getElementById('c1-al-v').textContent = a.toFixed(3);
+  document.getElementById('c1-pw-v').textContent = pw.toFixed(2);
+  document.getElementById('c1-ta-v').textContent = tau.toFixed(2);
+
+  const L   = pw/a;
+  const P   = ppvF(pi,L);
+  const C   = ceilF(pi,a);
+  const Lr  = lreqF(tau,pi);
+  const psi = Lr/L;
+  const piS = picritF(tau,a,pw);
+  const aM  = aminF(tau,pi,pw);
+  const maj = a/(pw+a);
+
+  setArc('g-fill', P, P>=.9?'var(--green-l)':P>=.5?'var(--amber-l)':'var(--red-l)');
+  setArc('g-ceil', C, 'var(--teal-l)');
+  setTick(tau);
+  const pv = document.getElementById('g-ppv-val');
+  pv.textContent = (P*100).toFixed(1)+'%';
+  pv.style.color = P>=.9?'var(--green)':P>=.5?'var(--amber)':'var(--red)';
+
+  const psiEl = document.getElementById('s1-psi');
+  psiEl.textContent = fmtN(psi);
+  psiEl.style.color = psi<1?'var(--green)':psi<5?'var(--amber)':'var(--red)';
+  document.getElementById('s1-lam').textContent  = fmtN(L,1);
+  document.getElementById('s1-lreq').textContent = fmtN(Lr,1);
+  document.getElementById('s1-ceil').textContent = pct(C);
+  document.getElementById('s1-pis').textContent  = piS.toFixed(3);
+  document.getElementById('s1-amin').textContent = isFinite(aM)&&aM<=.1 ? aM.toFixed(4) : '< 0.001';
+
+  const badge = document.getElementById('g-regime');
+  const txt   = document.getElementById('g-regime-txt');
+  badge.className = 'regime';
+  let r;
+  if(pi>=piS)  {r='feasible'; txt.textContent='Feasible (Ψ < 1)';    badge.classList.add('r-feasible');}
+  else if(pi<=maj){r='majority';txt.textContent='Majority-false';    badge.classList.add('r-majority');}
+  else         {r='infeas';  txt.textContent='Infeasible (Ψ > 1)'; badge.classList.add('r-infeas');}
+
+  const el = document.getElementById('i1-interp');
+  el.className = 'interp i-'+r;
+  if(r==='feasible') el.innerHTML=`With π = ${pi.toFixed(2)}, α = ${a.toFixed(3)}, power = ${pw.toFixed(2)}, the target τ = ${pct(tau)} is <strong>structurally achievable</strong> (Ψ = ${fmtN(psi,2)} &lt; 1). Current PPV = ${pct(P)}; fixed-α ceiling = ${pct(C)}.`;
+  else if(r==='majority') el.innerHTML=`In the <strong>majority-false regime</strong>: most significant findings at these parameters are false positives (PPV = ${pct(P)}). Ψ = ${fmtN(psi,1)}. Prior must exceed π<sub>crit</sub> = ${piS.toFixed(3)} before the target becomes achievable.`;
+  else el.innerHTML=`The target τ = ${pct(tau)} is <strong>structurally unattainable</strong> at these parameters. The fixed-α ceiling is ${pct(C)} — no sample size can exceed this. Ψ = ${fmtN(psi,2)} &gt; 1. Either π must exceed ${piS.toFixed(3)}, α must be tightened to ≤ ${isFinite(aM)&&aM<=.1?aM.toFixed(4):'< 0.001'}, or replication must be adopted.`;
+}
+calcI();
+
+
+// ══ INSTRUMENT II ══
+function calcII() {
+  const pi  = +document.getElementById('c2-pi').value;
+  const a   = +document.getElementById('c2-al').value;
+  const pw  = +document.getElementById('c2-pw').value;
+  const tau = +document.getElementById('c2-ta').value;
+
+  document.getElementById('c2-pi-v').textContent = pi.toFixed(2);
+  document.getElementById('c2-al-v').textContent = a.toFixed(3);
+  document.getElementById('c2-pw-v').textContent = pw.toFixed(2);
+  document.getElementById('c2-ta-v').textContent = tau.toFixed(2);
+
+  const L  = pw/a;
+  const p1 = ppvF(pi,L);
+  const MAX= 8;
+  let kstar= null;
+  const rows=[];
+  for(let k=1;k<=MAX;k++){
+    const Lk=Math.pow(L,k), ak=Math.pow(a,k), pk=Math.pow(pw,k), Pk=ppvF(pi,Lk);
+    if(Pk>=tau&&kstar===null) kstar=k;
+    rows.push({k,Lk,ak,pk,Pk,ok:Pk>=tau});
+  }
+
+  const pv1 = document.getElementById('s2-p1');
+  pv1.textContent = pct(p1);
+  pv1.style.color = p1>=.9?'var(--green)':p1>=.5?'var(--amber)':'var(--red)';
+
+  const ks = document.getElementById('s2-ks');
+  ks.textContent = kstar?kstar:'>'+MAX;
+  ks.style.color = kstar?'var(--green)':'var(--red)';
+  const kr = rows[(kstar||MAX)-1];
+  document.getElementById('s2-ak').textContent = sci(kr.ak);
+  document.getElementById('s2-lk').textContent = fmtN(kr.Lk,0);
+
+  const nodesEl = document.getElementById('pipe-nodes');
+  nodesEl.innerHTML='';
+  rows.forEach((r,i)=>{
+    if(i>0){
+      const c=document.createElement('div');
+      c.className='pconnector'+(r.k<=(kstar||MAX)&&rows[i-1].Pk<tau?' pc-active':'');
+      nodesEl.appendChild(c);
+    }
+    const w=document.createElement('div'); w.className='pnode-wrap';
+    const ppvLbl=document.createElement('div'); ppvLbl.className='pnode-ppv';
+    ppvLbl.textContent=pct(r.Pk);
+    ppvLbl.style.color=r.ok?'var(--green)':r.Pk>=.5?'var(--amber)':'var(--red)';
+    const nd=document.createElement('div');
+    nd.className='pnode'+(r.ok&&r.k===kstar?' pn-target':r.k<=(kstar||MAX)?' pn-active':'');
+    nd.textContent='k='+r.k;
+    if(r.k===kstar){const s=document.createElement('span');s.className='pnode-star';s.textContent='★';nd.appendChild(s);}
+    w.appendChild(ppvLbl); w.appendChild(nd); nodesEl.appendChild(w);
+  });
+
+  const tb=document.getElementById('p2-body'); tb.innerHTML='';
+  rows.forEach(r=>{
+    const tr=document.createElement('tr');
+    if(r.ok&&r.k===kstar) tr.className='t-target';
+    tr.innerHTML=`<td class="k-col">k = ${r.k}</td><td>${sci(r.ak)}</td><td>${pct(r.pk)}</td><td>${fmtN(r.Lk,0)}</td><td class="${r.ok?'ok':'na'}">${pct(r.Pk)}</td><td class="${r.ok?'ok':'na'}">${r.ok?'✓':''}</td>`;
+    tb.appendChild(tr);
+  });
+
+  const el=document.getElementById('i2-interp');
+  if(kstar===1){el.className='interp i-feasible';el.innerHTML=`A <strong>single study</strong> already achieves τ = ${pct(tau)} at these parameters (PPV = ${pct(p1)}).<br>Leverage Λ = ${fmtN(L,1)} is sufficient given π = ${pi.toFixed(2)}.`;}
+  else if(kstar){el.className='interp i-infeas';el.innerHTML=`A single study yields PPV = ${pct(p1)} — below τ = ${pct(tau)}. A pipeline of <strong>k* = ${kstar} independent pre-registered replications</strong> is required. The pipeline reduces the combined false-positive rate to α<sup>${kstar}</sup> = ${sci(Math.pow(a,kstar))}, compounding leverage to Λ<sup>${kstar}</sup> = ${fmtN(Math.pow(L,kstar),0)}.`;}
+  else{el.className='interp i-majority';el.innerHTML=`Even ${MAX} replications are insufficient to reach τ = ${pct(tau)} here. Prior π = ${pi.toFixed(2)} may be too low for the target to be reachable through replication alone — consider tightening α.`;}
+}
+calcII();
+
+
+// ══ INSTRUMENT III ══
+// Each field now has explicit label offset coordinates (in log-space)
+// to avoid overlapping in the crowded upper-left cluster
+const FIELDS=[
+  {label:'Candidate genes',       pi:0.02, L:10,    type:'majority',
+   lblLogL:2.7, lblLogPi:-2.1, align:'left'},
+  {label:'Pre-reform psychology', pi:0.10, L:7,     type:'majority',
+   lblLogL:2.7, lblLogPi:-0.55, align:'left'},
+  {label:'Nutritional epi',       pi:0.08, L:12,    type:'infeasible',
+   lblLogL:2.7, lblLogPi:-1.35, align:'left'},
+  {label:'Pre-reg psychology',    pi:0.25, L:18,    type:'infeasible',
+   lblLogL:2.7, lblLogPi:-0.10, align:'left'},
+  {label:'Well-powered RCT',      pi:0.30, L:16,    type:'infeasible',
+   lblLogL:2.7, lblLogPi:0.15, align:'left'},
+  {label:'GWAS',                  pi:1e-5, L:1.6e7, type:'feasible',
+   lblLogL:null, lblLogPi:null, align:'right'},
+  {label:'Particle physics',      pi:0.90, L:3.5e6, type:'feasible',
+   lblLogL:null, lblLogPi:null, align:'right'},
+];
+const TC={majority:'#8b2530',infeasible:'#b5621a',feasible:'#1e5c3a'};
+
+function drawLS(){
+  const pi  = +document.getElementById('c3-pi').value;
+  const a   = +document.getElementById('c3-al').value;
+  const pw  = +document.getElementById('c3-pw').value;
+  const nm  = document.getElementById('ls-nm').value||'Your Field';
+
+  document.getElementById('c3-pi-v').textContent = pi.toFixed(3);
+  document.getElementById('c3-al-v').textContent = a.toFixed(3);
+  document.getElementById('c3-pw-v').textContent = pw.toFixed(2);
+
+  const L   = pw/a;
+  const tau = 0.95;
+  const P   = ppvF(pi,L);
+  const psi = psiF(tau,pi,a,pw);
+  const piS = picritF(tau,a,pw);
+  const maj = a/(pw+a);
+
+  const canvas = document.getElementById('lsCanvas');
+  const dpr = window.devicePixelRatio||1;
+  const cw  = canvas.parentElement.clientWidth-20;
+  const ch  = 460;
+  canvas.width  = cw*dpr; canvas.height = ch*dpr;
+  canvas.style.width=cw+'px'; canvas.style.height=ch+'px';
+  const ctx = canvas.getContext('2d');
+  ctx.scale(dpr,dpr);
+
+  const m = {t:28, r:24, b:54, l:72};
+  const W = cw-m.l-m.r, H = ch-m.t-m.b;
+
+  const lL0=0,lL1=8;
+  const lP0=-6,lP1=0;
+  const xM = lv => m.l + (Math.log10(Math.max(lv,1e-12))-lL0)/(lL1-lL0)*W;
+  const yM = pv => m.t + (1-(Math.log10(Math.max(pv,1e-12))-lP0)/(lP1-lP0))*H;
+
+  const N=400;
+
+  // ── Colored regions ──
+  ctx.save();
+  ctx.beginPath();
+  for(let i=0;i<=N;i++){
+    const lv=Math.pow(10,lL0+i*(lL1-lL0)/N);
+    const pF=19/(lv+19);
+    i===0?ctx.moveTo(xM(lv),m.t):ctx.lineTo(xM(lv),yM(pF));
+  }
+  ctx.lineTo(m.l+W,m.t); ctx.lineTo(m.l,m.t); ctx.closePath();
+  ctx.fillStyle='rgba(30,92,58,0.05)'; ctx.fill();
+  ctx.restore();
+
+  ctx.save();
+  ctx.beginPath();
+  for(let i=0;i<=N;i++){
+    const lv=Math.pow(10,lL0+i*(lL1-lL0)/N);
+    const pM=1/(1+lv);
+    i===0?ctx.moveTo(xM(lv),m.t+H):ctx.lineTo(xM(lv),yM(pM));
+  }
+  ctx.lineTo(m.l+W,m.t+H); ctx.lineTo(m.l,m.t+H); ctx.closePath();
+  ctx.fillStyle='rgba(139,37,48,0.05)'; ctx.fill();
+  ctx.restore();
+
+  // ── Grid ──
+  ctx.save();
+  ctx.strokeStyle='#e8e2d4'; ctx.lineWidth=1;
+  for(let e=lL0;e<=lL1;e++){const x=xM(Math.pow(10,e));ctx.beginPath();ctx.moveTo(x,m.t);ctx.lineTo(x,m.t+H);ctx.stroke();}
+  for(let e=lP0;e<=lP1;e++){const y=yM(Math.pow(10,e));ctx.beginPath();ctx.moveTo(m.l,y);ctx.lineTo(m.l+W,y);ctx.stroke();}
+  ctx.restore();
+
+  // ── Feasibility boundary ──
+  ctx.save();
+  ctx.beginPath();
+  ctx.strokeStyle='#1e9090'; ctx.lineWidth=2.5;
+  for(let i=0;i<=N;i++){
+    const lv=Math.pow(10,lL0+i*(lL1-lL0)/N);
+    const pF=19/(lv+19);
+    const x=xM(lv),y=yM(pF);
+    i===0?ctx.moveTo(x,y):ctx.lineTo(x,y);
+  }
+  ctx.stroke(); ctx.restore();
+
+  // ── Majority-false boundary ──
+  ctx.save();
+  ctx.setLineDash([7,5]);
+  ctx.strokeStyle='#a8a8bc'; ctx.lineWidth=1.5;
+  ctx.beginPath();
+  for(let i=0;i<=N;i++){
+    const lv=Math.pow(10,lL0+i*(lL1-lL0)/N);
+    const pM=1/(1+lv);
+    const x=xM(lv),y=yM(pM);
+    i===0?ctx.moveTo(x,y):ctx.lineTo(x,y);
+  }
+  ctx.stroke(); ctx.setLineDash([]); ctx.restore();
+
+  // ── Axes ──
+  ctx.save();
+  ctx.strokeStyle='#1c1c2e'; ctx.lineWidth=1.5;
+  ctx.beginPath();
+  ctx.moveTo(m.l,m.t); ctx.lineTo(m.l,m.t+H); ctx.lineTo(m.l+W,m.t+H);
+  ctx.stroke();
+
+  ctx.fillStyle='#6b6b85';
+  ctx.font='10px IBM Plex Mono,monospace';
+  ctx.textAlign='center';
+  ['1','10','100','1k','10k','100k','1M','10M','100M'].forEach((lbl,i)=>{
+    const x=xM(Math.pow(10,i));
+    ctx.fillText(lbl,x,m.t+H+16);
+    ctx.beginPath(); ctx.moveTo(x,m.t+H); ctx.lineTo(x,m.t+H+4); ctx.stroke();
+  });
+  ctx.fillStyle='#3d3d54';
+  ctx.font='italic 13px EB Garamond,serif';
+  ctx.fillText('Experimental Leverage  Λ = (1−β)/α', m.l+W/2, m.t+H+42);
+
+  ctx.textAlign='right';
+  ctx.fillStyle='#6b6b85';
+  ctx.font='10px IBM Plex Mono,monospace';
+  [1e-6,1e-5,1e-4,1e-3,0.01,0.1,1].forEach((pv,i)=>{
+    const lbls=['10⁻⁶','10⁻⁵','10⁻⁴','10⁻³','0.01','0.1','1'];
+    const y=yM(pv);
+    ctx.fillText(lbls[i],m.l-7,y+3.5);
+    ctx.beginPath(); ctx.moveTo(m.l,y); ctx.lineTo(m.l-4,y); ctx.stroke();
+  });
+  ctx.save();
+  ctx.translate(15,m.t+H/2); ctx.rotate(-Math.PI/2);
+  ctx.textAlign='center'; ctx.fillStyle='#3d3d54';
+  ctx.font='italic 13px EB Garamond,serif';
+  ctx.fillText('Prior Probability  π',0,0);
+  ctx.restore(); ctx.restore();
+
+  // ── Boundary label ──
+  ctx.save();
+  ctx.fillStyle='#1e9090';
+  ctx.font='11px IBM Plex Mono,monospace';
+  ctx.textAlign='left';
+  ctx.fillText('Ψ = 1',xM(1.2e7)+2,yM(19/(1.2e7+19))-9);
+  ctx.restore();
+
+  // ── Reference fields with leader lines ──
+  FIELDS.forEach(f=>{
+    const dotX=xM(f.L), dotY=yM(f.pi), col=TC[f.type];
+
+    // Draw dot
+    ctx.save();
+    ctx.beginPath(); ctx.arc(dotX,dotY,6.5,0,Math.PI*2);
+    ctx.fillStyle=col+'30'; ctx.fill();
+    ctx.strokeStyle=col; ctx.lineWidth=1.8; ctx.stroke();
+    ctx.restore();
+
+    // Determine label position
+    let lblX, lblY;
+    if(f.lblLogL !== null) {
+      // Use explicit offset position + leader line
+      lblX = xM(Math.pow(10, f.lblLogL));
+      lblY = yM(Math.pow(10, f.lblLogPi));
+
+      // Draw leader line
+      ctx.save();
+      ctx.beginPath();
+      ctx.strokeStyle = col + '80';
+      ctx.lineWidth = 1;
+      ctx.moveTo(dotX, dotY);
+      ctx.lineTo(lblX - 4, lblY);
+      ctx.stroke();
+      ctx.restore();
+    } else {
+      // Default: place near dot (for isolated points like GWAS, Particle physics)
+      lblX = dotX > cw*0.7 ? dotX - 10 : dotX + 10;
+      lblY = dotY - 9;
+    }
+
+    // Draw label
+    ctx.save();
+    ctx.fillStyle = col;
+    ctx.font = '10.5px IBM Plex Mono,monospace';
+    ctx.textAlign = f.align || 'left';
+    ctx.fillText(f.label, lblX, lblY + 4);
+    ctx.restore();
+  });
+
+  // ── User field diamond ──
+  const ux=xM(L), uy=yM(pi);
+  ctx.save();
+  ctx.translate(ux,uy); ctx.rotate(Math.PI/4);
+  const ds=8.5;
+  ctx.fillStyle='rgba(181,98,26,0.15)';
+  ctx.strokeStyle='#b5621a'; ctx.lineWidth=2.2;
+  ctx.fillRect(-ds,-ds,ds*2,ds*2);
+  ctx.strokeRect(-ds,-ds,ds*2,ds*2);
+  ctx.restore();
+  ctx.save();
+  ctx.fillStyle='#b5621a';
+  ctx.font='bold 11.5px IBM Plex Mono,monospace';
+  ctx.textAlign=ux>cw*.7?'right':'left';
+  ctx.fillText(nm, ux>cw*.7?ux-14:ux+14, uy-13);
+  ctx.restore();
+
+  // ── Interpretation ──
+  const el=document.getElementById('i3-interp');
+  let r,rl;
+  if(pi>=piS){r='feasible';rl='<strong>feasible regime</strong> (Ψ < 1)';}
+  else if(pi<=maj){r='majority';rl='<strong>majority-false regime</strong>';}
+  else{r='infeas';rl='<strong>infeasible regime</strong> (Ψ > 1)';}
+  el.className='interp i-'+r;
+  el.innerHTML=`<strong>${nm}</strong> lies in the ${rl} at these parameters. Leverage Λ = ${fmtN(L,1)}, PPV = ${pct(P)}, Ψ = ${fmtN(psi,2)}.`
+    +(psi>1?` Target reliability τ = 0.95 requires π to exceed π<sub>crit</sub> = ${piS.toFixed(3)}.`:` Target reliability τ = 0.95 is structurally achievable.`);
+}
+
+window.addEventListener('resize',()=>{
+  if(document.getElementById('panel-2').classList.contains('active')) drawLS();
+});
+</script>
+</body>
+</html>
